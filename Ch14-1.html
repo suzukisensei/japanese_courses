@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本語単語クイズ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #4CAF50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .quiz-section, .result-section, .start-section {
+            display: none;
+        }
+        
+        .quiz-section.active, .result-section.active, .start-section.active {
+            display: block;
+        }
+        
+        .progress {
+            background: #f0f0f0;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #4CAF50, #66BB6A);
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .timer {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+        
+        .timer.warning {
+            color: #dc3545;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .time-bar-container {
+            background: #e9ecef;
+            height: 20px;
+            border-radius: 10px;
+            margin: 0 20px 20px 20px;
+            overflow: hidden;
+        }
+        
+        .time-bar-fill {
+            height: 100%;
+            background: linear-gradient(to right, #28a745, #20c997);
+            border-radius: 10px;
+            transition: width 1s linear, background 0.3s ease;
+        }
+        
+        .time-bar-fill.warning {
+            background: linear-gradient(to right, #dc3545, #ff6b6b);
+        }
+        
+        .question {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #333;
+            text-align: center;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .option {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: visible;
+            text-align: center;
+        }
+        
+        .option:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .option.selected {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+        
+        .option.correct-answer {
+            background: #f8f9fa;
+            color: #333;
+            border-color: #e9ecef;
+        }
+        
+        .option.wrong-answer {
+            background: #f8f9fa;
+            color: #333;
+            border-color: #e9ecef;
+        }
+        
+        .feedback-mark {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 70px;
+            font-weight: bold;
+            animation: markPop 0.3s ease-out;
+            z-index: 10;
+        }
+        
+        .feedback-mark.correct {
+            color: #28a745;
+        }
+        
+        .feedback-mark.wrong {
+            color: #dc3545;
+        }
+        
+        @keyframes markPop {
+            0% {
+                transform: translateX(-50%) scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: translateX(-50%) scale(1.2);
+            }
+            100% {
+                transform: translateX(-50%) scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #4CAF50, #66BB6A);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: transform 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .score {
+            text-align: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #4CAF50;
+            margin: 30px 0;
+        }
+        
+        .message {
+            text-align: center;
+            font-size: 20px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>単語（たんご）クイズ</h1>
+        
+        <div class="start-section active">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <p style="font-size: 18px; color: #666; margin-bottom: 20px;">
+                    日本語の単語（たんご）のクイズです。<br>
+                    ぜんぶで10問（もん）あります。
+                </p>
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                    <p id="lessonTitle" style="color: #4CAF50; font-weight: bold; margin-bottom: 10px;">📚 第XXX課-X</p>
+                </div>
+            </div>
+            <button class="btn" onclick="startQuiz()">クイズを スタート</button>
+        </div>
+        
+        <div class="quiz-section">
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <div id="quizContent">
+                <div class="timer" id="timer">10</div>
+                <div class="time-bar-container">
+                    <div class="time-bar-fill" id="timeBarFill"></div>
+                </div>
+                <div class="question" id="question"></div>
+                <div class="options" id="options"></div>
+            </div>
+        </div>
+        
+        <div class="result-section">
+            <div id="resultLessonTitle" style="text-align: center; color: #4CAF50; font-size: 20px; font-weight: bold; margin-bottom: 15px;">第XXX課-X</div>
+            <div class="score" id="score"></div>
+            <div class="message" id="message"></div>
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin: 20px 0; text-align: center;">
+                <p style="color: #666; font-size: 16px; margin-bottom: 5px;">おわった じかん：</p>
+                <p style="color: #4CAF50; font-weight: bold; font-size: 18px;" id="finishTime"></p>
+            </div>
+            <button class="btn" onclick="restartQuiz()">もういちど</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // 📝 ここだけ変更してください！
+        // ============================================
+        const LESSON_TITLE = '第14課-1';
+        
+        let wordList = [
+            { word: 'おくさん (奥さん)', meaning: '(your/someone’s) wife' },
+            { word: 'ごしゅじん (ご主人)', meaning: '(your/someone’s) husband' },
+            { word: 'りょうしん (両親)', meaning: 'parents' },
+            { word: 'おおやさん (大家さん)', meaning: 'landlord; landlady' },
+            { word: 'みなさん (皆さん)', meaning: 'everyone; all of you' },
+            { word: 'マフラー', meaning: 'winter scarf' },
+            { word: 'ゆびわ (指輪)', meaning: 'ring' },
+            { word: 'まんが (漫画)', meaning: 'comic book' },
+            { word: 'けしょうひん (化粧品)', meaning: 'cosmetics' },
+            { word: 'ほしい (欲しい)', meaning: 'to want (thing が)' }
+        ];
+        // ============================================
+        // ⚠️ ここから下は変更しないでください
+        // ============================================
+        
+        document.getElementById('lessonTitle').textContent = '📚 ' + LESSON_TITLE;
+        document.getElementById('resultLessonTitle').textContent = LESSON_TITLE;
+        
+        let currentQuiz = [];
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+        let timer;
+        let timeLeft = 10;
+        
+        function startQuiz() {
+            document.querySelector('.start-section').classList.remove('active');
+            document.querySelector('.quiz-section').classList.add('active');
+            generateQuiz();
+            displayQuestion();
+        }
+        
+        function startTimer() {
+            timeLeft = 10;
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('timer').classList.remove('warning');
+            
+            const barFill = document.getElementById('timeBarFill');
+            barFill.style.width = '100%';
+            barFill.classList.remove('warning');
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                
+                const percentage = (timeLeft / 10) * 100;
+                barFill.style.width = percentage + '%';
+                
+                if (timeLeft <= 3) {
+                    document.getElementById('timer').classList.add('warning');
+                    barFill.classList.add('warning');
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    if (!answered) {
+                        handleTimeout();
+                    }
+                }
+            }, 1000);
+        }
+        
+        function handleTimeout() {
+            answered = true;
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+            });
+            
+            setTimeout(() => {
+                nextQuestion();
+            }, 1000);
+        }
+        
+        function generateQuiz() {
+            const shuffled = [...wordList].sort(() => Math.random() - 0.5);
+            currentQuiz = shuffled.map(item => {
+                const wrongAnswers = wordList
+                    .filter(w => w.meaning !== item.meaning)
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 3);
+                
+                const options = [...wrongAnswers, item]
+                    .sort(() => Math.random() - 0.5);
+                
+                return {
+                    question: item.word,
+                    correct: item.meaning,
+                    options: options.map(o => o.meaning)
+                };
+            });
+        }
+        
+        function displayQuestion() {
+            if (currentQuestion >= currentQuiz.length) {
+                showResult();
+                return;
+            }
+            
+            const q = currentQuiz[currentQuestion];
+            const questionDiv = document.getElementById('question');
+            questionDiv.textContent = q.question;
+            
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            
+            q.options.forEach(option => {
+                const btn = document.createElement('div');
+                btn.className = 'option';
+                btn.textContent = option;
+                btn.onclick = () => selectOption(btn, option, q.correct);
+                optionsDiv.appendChild(btn);
+            });
+            
+            updateProgress();
+            answered = false;
+            startTimer();
+        }
+        
+        function selectOption(element, selected, correct) {
+            if (answered) return;
+            
+            clearInterval(timer);
+            answered = true;
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+            });
+            
+            const feedbackMark = document.createElement('div');
+            feedbackMark.className = 'feedback-mark';
+            
+            if (selected === correct) {
+                feedbackMark.classList.add('correct');
+                feedbackMark.textContent = '◯';
+                element.classList.add('correct-answer');
+                score++;
+            } else {
+                feedbackMark.classList.add('wrong');
+                feedbackMark.textContent = '✗';
+                element.classList.add('wrong-answer');
+            }
+            
+            element.appendChild(feedbackMark);
+            
+            setTimeout(() => {
+                nextQuestion();
+            }, 1000);
+        }
+        
+        function nextQuestion() {
+            clearInterval(timer);
+            currentQuestion++;
+            displayQuestion();
+        }
+        
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / currentQuiz.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+        
+        function showResult() {
+            document.querySelector('.quiz-section').classList.remove('active');
+            document.querySelector('.result-section').classList.add('active');
+            
+            const percentage = (score / currentQuiz.length) * 100;
+            document.getElementById('score').textContent = score + ' / ' + currentQuiz.length;
+            
+            let message = '';
+            if (percentage === 100) {
+                message = 'かんぺきです！すばらしい！🎉';
+            } else if (percentage >= 80) {
+                message = 'よくできました！でも10点（てん）をとりましょう！👍';
+            } else if (percentage >= 60) {
+                message = 'まあまあです。がんばりましょう！💪';
+            } else {
+                message = 'もういちど、教科書（きょうかしょ）を見て！📚';
+            }
+            
+            document.getElementById('message').textContent = message;
+            
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            
+            const finishTimeText = `${year}年 ${month}月 ${day}日 ${hours}:${minutes}`;
+            document.getElementById('finishTime').textContent = finishTimeText;
+        }
+        
+        function restartQuiz() {
+            clearInterval(timer);
+            currentQuestion = 0;
+            score = 0;
+            document.querySelector('.result-section').classList.remove('active');
+            document.querySelector('.start-section').classList.add('active');
+        }
+    </script>
+</body>
+</html>
